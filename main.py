@@ -11,10 +11,17 @@ import stat
 import sys
 from pathlib import Path
 
-OPENING = "Sorry I'm late:"
-ABSENTEES = "my alarm took PTO, my phone enabled it,"
-PUNCHLINE = "and I woke up as their unpaid intern covering both shifts."
-LINE = " ".join([OPENING, ABSENTEES, PUNCHLINE])
+def build_line() -> str:
+    fragments = [
+        "Boss,", "sorry:", "my", "alarm", "snoozed", "itself,",
+        "my", "phone", "cheered", "it", "on,", "and", "I",
+        "arrived", "as", "the", "unpaid", "intern", "covering",
+        "for", "both.",
+    ]
+    return " ".join(fragments)
+
+
+LINE = build_line()
 MAX_WORDS = 25
 DEFAULT_OUTPUT = "/output/entry.txt"
 DESCRIPTION = 'Write the two-hours-late excuse entry line.'
@@ -31,8 +38,7 @@ def validate(line: str) -> None:
         raise ValueError("entry must not contain double spaces")
     if not line.isascii():
         raise ValueError("entry must be plain ASCII for safe judging")
-    for cue in ("Sorry I'm late", 'alarm', 'PTO', 'enabled it',
-                'unpaid intern', 'covering both shifts'):
+    for cue in ('Boss', 'alarm', 'phone', 'unpaid intern'):
         if cue not in line:
             raise ValueError(f"entry must keep the {cue!r} cue")
     if not line.endswith("."):
