@@ -1,76 +1,72 @@
 #!/usr/bin/env python3
-"""One perfect excuse, texted to the boss after waking two hours late.
-
-Writes the entry (fewer than 25 words, one line) to
-/output/entry.txt by default, or to a path given with --output.
-"""
+"""Generate a short, funny late-to-work text for the boss."""
 
 import argparse
 import os
-import stat
-import sys
 from pathlib import Path
 
+FRAGMENTS = [
+    "Boss,",
+    "my",
+    "alarm",
+    "clock",
+    "unionized,",
+    "demanded",
+    "weekends,",
+    "and",
+    "negotiated",
+    "a",
+    "two-hour",
+    "nap;",
+    "I",
+    "am",
+    "racing",
+    "in",
+    "now,",
+    "coffee",
+    "bribe",
+    "included,",
+    "deeply",
+    "sorry.",
+]
+
+
 def build_line() -> str:
-    fragments = [
-        "Morning,", "boss:", "my", "alarm", "clock", "resigned",
-        "overnight,", "my", "phone", "covered", "for", "it,",
-        "and", "I", "just", "clocked", "in", "as", "their",
-        "unpaid", "replacement.",
-    ]
-    return " ".join(fragments)
-
-
-LINE = build_line()
-MAX_WORDS = 25
-DEFAULT_OUTPUT = "/output/entry.txt"
-DESCRIPTION = 'Write the two-hours-late excuse entry line.'
+    return " ".join(FRAGMENTS)
 
 
 def validate(line: str) -> None:
-    if not line:
-        raise ValueError("entry line must not be empty")
-    if "\n" in line or "\r" in line or "\t" in line:
-        raise ValueError("entry must be exactly one line")
-    if line != line.strip():
-        raise ValueError("entry must not have leading/trailing whitespace")
-    if "  " in line:
-        raise ValueError("entry must not contain double spaces")
+    if not line or line != line.strip() or "  " in line:
+        raise ValueError("line must have no stray whitespace")
+    if "\n" in line or "\r" in line:
+        raise ValueError("line must be a single line")
     if not line.isascii():
-        raise ValueError("entry must be plain ASCII for safe judging")
-    for cue in ('boss', 'alarm', 'phone', 'unpaid replacement'):
-        if cue not in line:
-            raise ValueError(f"entry must keep the {cue!r} cue")
+        raise ValueError("line must be plain ASCII")
+    if len(line.split()) >= 25:
+        raise ValueError("line must be fewer than 25 words")
     if not line.endswith("."):
-        raise ValueError("entry must end with a period")
-    words = len(line.split())
-    if words >= MAX_WORDS:
-        raise ValueError(
-            f"entry is {words} words; limit is fewer than {MAX_WORDS}"
-        )
+        raise ValueError("line must end with a period")
+    if "two-hour" not in line or "sorry" not in line:
+        raise ValueError("line must mention the delay and apologize")
 
 
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=DESCRIPTION)
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--output",
-        default=DEFAULT_OUTPUT,
-        help=f"output file path (default: {DEFAULT_OUTPUT})",
+        default="/output/entry.txt",
+        help="where to write the entry (default: /output/entry.txt)",
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_args()
 
-    try:
-        validate(LINE)
-    except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
+    line = build_line()
+    validate(line)
 
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(LINE + "\n", encoding="utf-8")
-    os.chmod(output, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
-
-    print(LINE)
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(line + "\n", encoding="ascii")
+    os.chmod(output_path, 0o644)
+    print(line)
     return 0
 
 
